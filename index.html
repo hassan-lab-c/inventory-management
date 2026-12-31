@@ -1,29 +1,3087 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
-
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inventory Management</title>
-<style>
-*{box-sizing:border-box}body{font:16px Tahoma,Arial;background:#f2f6f9;color:#193044;margin:0}header{background:#153951;color:white;padding:24px}main{max-width:1050px;margin:auto;padding:20px}
-.stats{display:flex;gap:12px}.card,section{background:white;border-radius:12px;padding:18px;margin:12px 0}
-.card{flex:1}.card strong{display:block;font-size:28px;color:#167080}
-form{display:flex;gap:12px;flex-wrap:wrap;align-items:end}input{display:block;padding:8px;margin-top:5px}
-button{background:#126b7c;color:white;border:0;border-radius:6px;padding:9px;cursor:pointer}
-table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #ddd}</style></head>
-<body><div dir="ltr" style="display:flex;align-items:center;gap:20px;padding:14px 24px;background:white;color:#003b5c;border-bottom:4px solid #eaca00"><img src="kbr-logo.svg" alt="KBR" style="width:110px;height:auto"><div><strong style="font-size:20px">KBR Electrical CSU</strong><div>Electrical Commissioning Team</div></div></div><header><h1>Inventory Management</h1><p>Parts inside and outside the store</p></header><main>
-<section><h2>Add a Part</h2><form id="f"><label>Name<input id="n" required></label>
-<label>Inside store<input id="i" type="number" min="0" value="0" required></label>
-<label>Outside store<input id="o" type="number" min="0" value="0" required></label>
-<button>Add</button></form></section><section><h2>Parts</h2>
-<table><thead><tr><th>Part</th><th>Inside store</th><th>Outside store</th><th>Actions</th></tr></thead>
-<tbody id="t"></tbody></table><p>Quantities can be edited directly. Data is saved in this browser.</p></section>
-</main><script>
-const $=id=>document.getElementById(id),f=$('f'),n=$('n'),i=$('i'),o=$('o'),t=$('t');
-let items=JSON.parse(localStorage.getItem('inventoryParts')||'[]');
-function save(){localStorage.setItem('inventoryParts',JSON.stringify(items));draw()}
-function draw(){t.replaceChildren();items.forEach((x,j)=>{let r=t.insertRow();r.insertCell().textContent=x.n;
-['i','o'].forEach(k=>{let q=document.createElement('input');q.type='number';q.min=0;q.value=x[k];
-q.onchange=()=>{if(q.value!==''&&q.validity.valid){x[k]=+q.value;save()}else draw()};r.insertCell().append(q)});let b=document.createElement('button');b.textContent='Delete';
-b.onclick=()=>{if(confirm('Delete this part?')){items.splice(j,1);save()}};r.insertCell().append(b)})}f.onsubmit=e=>{e.preventDefault();if(!n.value.trim())return;items.push({n:n.value.trim(),i:+i.value,o:+o.value});save();f.reset()};draw();</script></body></html>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10243b">
+
+    <title>KBR Electrical CSU | Inventory Management</title>
+
+    <style>
+        :root {
+            --navy: #10243b;
+            --blue: #174b80;
+            --accent: #0076b9;
+            --background: #f1f5f9;
+            --white: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #dce3eb;
+            --green: #15803d;
+            --red: #b91c1c;
+            --amber: #a16207;
+            --shadow: 0 3px 15px rgba(15, 23, 42, .06);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        header {
+            background: var(--navy);
+            color: white;
+            border-bottom: 4px solid var(--accent);
+            padding: 22px 30px;
+        }
+
+        .header-content {
+            max-width: 1600px;
+            margin: auto;
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .logo {
+            width: 105px;
+            height: 65px;
+            object-fit: contain;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+        }
+
+        .logo-fallback {
+            font-size: 34px;
+            font-weight: 900;
+            color: var(--navy);
+            background: white;
+            padding: 5px 16px;
+            border-radius: 6px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 25px;
+            letter-spacing: .4px;
+        }
+
+        header p {
+            margin: 4px 0 0;
+            color: #cbd5e1;
+        }
+
+        .header-status {
+            margin-left: auto;
+            font-size: 12px;
+            color: #cbd5e1;
+            text-align: right;
+        }
+
+        main {
+            max-width: 1600px;
+            margin: auto;
+            padding: 26px;
+        }
+
+        h2 {
+            font-size: 19px;
+            margin: 0 0 15px;
+        }
+
+        .page-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 22px;
+        }
+
+        .page-heading h2 {
+            font-size: 25px;
+            margin: 0;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            margin: 4px 0 0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .stat {
+            background: white;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--blue);
+            border-radius: 9px;
+            box-shadow: var(--shadow);
+        }
+
+        .stat span {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 30px;
+            margin-top: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat.inside {
+            border-left-color: var(--green);
+        }
+
+        .stat.outside {
+            border-left-color: var(--amber);
+        }
+
+        .stat.low {
+            border-left-color: var(--red);
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 22px;
+            margin-bottom: 22px;
+            box-shadow: var(--shadow);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .panel-header h2 {
+            margin: 0;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            min-height: 41px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 9px 11px;
+            background: white;
+            color: var(--text);
+            font: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: 2px solid #93c5fd;
+            border-color: var(--accent);
+        }
+
+        button {
+            border: 1px solid transparent;
+            border-radius: 6px;
+            padding: 10px 15px;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .15s;
+        }
+
+        button:hover:not(:disabled) {
+            filter: brightness(.93);
+        }
+
+        button:focus-visible {
+            outline: 3px solid #93c5fd;
+            outline-offset: 2px;
+        }
+
+        button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--blue);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--text);
+            border-color: var(--border);
+        }
+
+        .btn-success {
+            background: var(--green);
+            color: white;
+        }
+
+        .btn-warning {
+            background: #fff7ed;
+            color: #9a3412;
+            border-color: #fed7aa;
+        }
+
+        .btn-danger {
+            background: #fef2f2;
+            color: var(--red);
+            border-color: #fecaca;
+        }
+
+        .btn-small {
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-actions {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr auto;
+            gap: 12px;
+            align-items: end;
+            margin-bottom: 18px;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background: var(--navy);
+            color: white;
+            padding: 12px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+            overflow-wrap: anywhere;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        tbody tr.low-stock {
+            background: #fff7ed;
+        }
+
+        tbody tr.out-of-stock {
+            background: #fef2f2;
+        }
+
+        .number {
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .quantity-inside {
+            color: var(--green);
+            font-weight: bold;
+        }
+
+        .quantity-outside {
+            color: var(--amber);
+            font-weight: bold;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 9px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .badge-ok {
+            color: #166534;
+            background: #dcfce7;
+        }
+
+        .badge-low {
+            color: #92400e;
+            background: #fef3c7;
+        }
+
+        .badge-out {
+            color: #991b1b;
+            background: #fee2e2;
+        }
+
+        .badge-blue {
+            color: #1e40af;
+            background: #dbeafe;
+        }
+
+        .alert {
+            border: 1px solid #fcd34d;
+            border-left: 4px solid #d97706;
+            background: #fffbeb;
+            color: #92400e;
+            border-radius: 7px;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+        }
+
+        .alert strong {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .alert ul {
+            margin: 8px 0 0;
+            padding-left: 20px;
+        }
+
+        .empty {
+            text-align: center;
+            color: var(--muted);
+            padding: 30px;
+        }
+
+        .help {
+            color: var(--muted);
+            font-size: 12px;
+            margin: 8px 0;
+        }
+
+        .required {
+            color: var(--red);
+        }
+
+        .hidden, [hidden] {
+            display: none !important;
+        }
+
+        dialog {
+            width: min(480px, calc(100% - 30px));
+            max-height: 90vh;
+            overflow-y: auto;
+            border: none;
+            border-radius: 12px;
+            padding: 25px;
+            color: var(--text);
+            box-shadow: 0 20px 60px #0004;
+        }
+
+        dialog::backdrop {
+            background: rgba(15, 23, 42, .65);
+        }
+
+        dialog .field {
+            margin-bottom: 15px;
+        }
+
+        .dialog-summary {
+            background: #f1f5f9;
+            padding: 13px;
+            border-radius: 6px;
+            margin-bottom: 18px;
+            overflow-wrap: anywhere;
+        }
+
+        .toast {
+            position: fixed;
+            right: 22px;
+            bottom: 22px;
+            max-width: min(430px, calc(100% - 44px));
+            background: var(--navy);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 6px 25px #0003;
+            z-index: 1000;
+            overflow-wrap: anywhere;
+        }
+
+        .toast.error {
+            background: var(--red);
+        }
+
+        .toast.success {
+            background: var(--green);
+        }
+
+        .fatal {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: var(--red);
+            padding: 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        footer {
+            padding: 22px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 1000px) {
+            .form-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .filters {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 650px) {
+            header {
+                padding: 18px 15px;
+            }
+
+            header h1 {
+                font-size: 19px;
+            }
+
+            .header-content {
+                gap: 12px;
+            }
+
+            .logo {
+                width: 70px;
+                height: 50px;
+            }
+
+            .header-status {
+                display: none;
+            }
+
+            main {
+                padding: 15px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .stat {
+                padding: 14px;
+            }
+
+            .stat strong {
+                font-size: 25px;
+            }
+
+            .panel {
+                padding: 15px;
+            }
+
+            .form-grid, .filters {
+                grid-template-columns: 1fr;
+            }
+
+            .page-heading h2 {
+                font-size: 21px;
+            }
+        }
+
+        @media print {
+            button, .filters, #partPanel, #backupPanel,
+            .header-status, dialog, .toast, .no-print {
+                display: none !important;
+            }
+
+            body {
+                background: white;
+                font-size: 11px;
+            }
+
+            main {
+                padding: 0;
+            }
+
+            .panel, .stat {
+                box-shadow: none;
+            }
+
+            .table-wrapper {
+                overflow: visible;
+            }
+
+            tr {
+                break-inside: avoid;
+            }
+
+            header, th {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="header-content">
+        <img
+            id="companyLogo"
+            class="logo"
+            src="kbr-logo.svg"
+            alt="KBR"
+        >
+
+        <div id="logoFallback" class="logo-fallback" hidden>KBR</div>
+
+        <div>
+            <h1>KBR Electrical CSU</h1>
+            <p>Electrical Commissioning Team</p>
+        </div>
+
+        <div class="header-status">
+            LOCAL INVENTORY SYSTEM
+            <br>
+            <span id="currentDate"></span>
+            <br>
+            <span id="storageStatus">Initializing...</span>
+        </div>
+    </div>
+</header>
+
+<main>
+
+    <div id="fatalError" class="fatal" role="alert" hidden></div>
+
+    <div id="application">
+
+        <section class="page-heading">
+            <div>
+                <h2>Electrical Inventory Management</h2>
+                <p class="subtitle">
+                    Equipment, tools, materials and stock movement control
+                </p>
+            </div>
+
+            <div class="actions">
+                <button type="button" id="printButton" class="btn-secondary">
+                    Print Report
+                </button>
+
+                <button type="button" id="quickAddButton" class="btn-primary">
+                    + Add New Part
+                </button>
+            </div>
+        </section>
+
+        <section class="stats" aria-label="Inventory summary">
+
+            <div class="stat">
+                <span>Total Part Records</span>
+                <strong id="totalParts">0</strong>
+            </div>
+
+            <div class="stat inside">
+                <span>Inside Quantity</span>
+                <strong id="totalInside">0</strong>
+            </div>
+
+            <div class="stat outside">
+                <span>Outside Quantity</span>
+                <strong id="totalOutside">0</strong>
+            </div>
+
+            <div class="stat low">
+                <span>Low / Out of Stock</span>
+                <strong id="totalLow">0</strong>
+            </div>
+
+        </section>
+
+        <section id="lowStockAlert" class="alert" aria-live="polite" hidden>
+            <strong>Low Stock Alert</strong>
+            <div id="lowStockMessage"></div>
+            <ul id="lowStockList"></ul>
+        </section>
+
+        <section id="partPanel" class="panel">
+
+            <h2 id="formTitle">Add New Part</h2>
+
+            <form id="partForm">
+
+                <input type="hidden" id="editId">
+
+                <div class="form-grid">
+
+                    <div class="field">
+                        <label for="partName">
+                            Part Name <span class="required">*</span>
+                        </label>
+
+                        <input
+                            id="partName"
+                            type="text"
+                            maxlength="200"
+                            placeholder="e.g. Digital Multimeter"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="partNumber">Part Number</label>
+
+                        <input
+                            id="partNumber"
+                            type="text"
+                            maxlength="100"
+                            placeholder="e.g. FLUKE-87V"
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="category">Category</label>
+
+                        <input
+                            id="category"
+                            type="text"
+                            maxlength="100"
+                            list="categoryOptions"
+                            placeholder="Select or enter category"
+                        >
+
+                        <datalist id="categoryOptions">
+                            <option value="Electrical Tools"></option>
+                            <option value="Test Equipment"></option>
+                            <option value="Calibration Equipment"></option>
+                            <option value="Cables and Accessories"></option>
+                            <option value="Electrical Materials"></option>
+                            <option value="Commissioning Equipment"></option>
+                            <option value="Consumables"></option>
+                            <option value="Spare Parts"></option>
+                            <option value="Safety Equipment"></option>
+                            <option value="Other"></option>
+                        </datalist>
+                    </div>
+
+                    <div class="field">
+                        <label for="location">Storage Location</label>
+
+                        <input
+                            id="location"
+                            type="text"
+                            maxlength="150"
+                            placeholder="e.g. Store A / Rack 03"
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="insideQty">
+                            Inside Quantity <span class="required">*</span>
+                        </label>
+
+                        <input
+                            id="insideQty"
+                            type="number"
+                            min="0"
+                            max="1000000000"
+                            step="1"
+                            value="0"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="outsideQty">
+                            Outside Quantity <span class="required">*</span>
+                        </label>
+
+                        <input
+                            id="outsideQty"
+                            type="number"
+                            min="0"
+                            max="1000000000"
+                            step="1"
+                            value="0"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="minimumStock">Minimum Stock</label>
+
+                        <input
+                            id="minimumStock"
+                            type="number"
+                            min="0"
+                            max="1000000000"
+                            step="1"
+                            value="0"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <p class="help">
+                    Low stock is triggered when the available inside quantity
+                    reaches or falls below the minimum stock level.
+                </p>
+
+                <div class="form-actions">
+
+                    <button
+                        id="savePartButton"
+                        type="submit"
+                        class="btn-primary"
+                    >
+                        + Add Part
+                    </button>
+
+                    <button
+                        id="cancelEditButton"
+                        type="button"
+                        class="btn-secondary"
+                        hidden
+                    >
+                        Cancel Editing
+                    </button>
+
+                    <button
+                        id="clearFormButton"
+                        type="button"
+                        class="btn-secondary"
+                    >
+                        Clear Form
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+        <section class="panel">
+
+            <div class="panel-header">
+                <h2>Inventory Register</h2>
+                <span id="recordCount" class="help">0 records</span>
+            </div>
+
+            <div class="filters">
+
+                <div class="field">
+                    <label for="searchInput">Search Inventory</label>
+                    <input
+                        id="searchInput"
+                        type="search"
+                        placeholder="Search name, part number, location..."
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="categoryFilter">Category</label>
+                    <select id="categoryFilter">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="locationFilter">Location</label>
+                    <select id="locationFilter">
+                        <option value="">All Locations</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="stockFilter">Stock Status</label>
+                    <select id="stockFilter">
+                        <option value="">All Statuses</option>
+                        <option value="available">Available</option>
+                        <option value="low">Low Stock</option>
+                        <option value="out">Out of Stock</option>
+                        <option value="outside">Checked Out</option>
+                    </select>
+                </div>
+
+                <button
+                    type="button"
+                    id="resetFiltersButton"
+                    class="btn-secondary"
+                >
+                    Reset Filters
+                </button>
+
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Part Name</th>
+                            <th>Part Number</th>
+                            <th>Category</th>
+                            <th>Location</th>
+                            <th class="number">Inside</th>
+                            <th class="number">Outside</th>
+                            <th class="number">Total</th>
+                            <th class="number">Min. Stock</th>
+                            <th>Status</th>
+                            <th class="no-print">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="inventoryBody"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <section class="panel">
+
+            <div class="panel-header">
+                <h2>Stock Movement History</h2>
+                <span id="historyCount" class="help">0 transactions</span>
+            </div>
+
+            <div class="filters">
+
+                <div class="field">
+                    <label for="historySearch">Search Transactions</label>
+
+                    <input
+                        id="historySearch"
+                        type="search"
+                        placeholder="Part name, number or person..."
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="historyType">Transaction Type</label>
+
+                    <select id="historyType">
+                        <option value="">All Transactions</option>
+                        <option value="checkout">Check-Out</option>
+                        <option value="return">Return</option>
+                        <option value="adjustment">Stock Adjustment</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="historyFrom">From Date</label>
+                    <input id="historyFrom" type="date">
+                </div>
+
+                <div class="field">
+                    <label for="historyTo">To Date</label>
+                    <input id="historyTo" type="date">
+                </div>
+
+                <button
+                    type="button"
+                    id="resetHistoryButton"
+                    class="btn-secondary"
+                >
+                    Reset
+                </button>
+
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Date / Time</th>
+                            <th>Transaction</th>
+                            <th>Part Name</th>
+                            <th>Part Number</th>
+                            <th>Person</th>
+                            <th class="number">Quantity</th>
+                            <th class="number">Inside After</th>
+                            <th class="number">Outside After</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyBody"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <section id="backupPanel" class="panel">
+
+            <h2>Data Backup &amp; Restore</h2>
+
+            <p class="subtitle">
+                Export inventory records and transaction history to a JSON
+                backup file, or restore a previously saved backup.
+            </p>
+
+            <div class="form-actions">
+
+                <button
+                    type="button"
+                    id="exportButton"
+                    class="btn-success"
+                >
+                    Export JSON Backup
+                </button>
+
+                <button
+                    type="button"
+                    id="importButton"
+                    class="btn-secondary"
+                >
+                    Import JSON Backup
+                </button>
+
+                <input
+                    type="file"
+                    id="importFile"
+                    accept=".json,application/json"
+                    hidden
+                >
+
+            </div>
+
+            <p class="help">
+                All inventory data is stored locally in this browser.
+                No information is transmitted to a server.
+                Importing a backup replaces the current inventory and history
+                only after validation and confirmation.
+            </p>
+
+            <p class="help">
+                Keep regular backup copies. Clearing browser data or changing
+                the browser profile may make local inventory records unavailable.
+            </p>
+
+        </section>
+
+    </div>
+
+</main>
+
+<dialog id="movementDialog" aria-labelledby="movementTitle">
+
+    <h2 id="movementTitle">Stock Movement</h2>
+
+    <div id="movementSummary" class="dialog-summary"></div>
+
+    <form id="movementForm">
+
+        <input type="hidden" id="movementPartId">
+        <input type="hidden" id="movementType">
+
+        <div class="field">
+
+            <label for="movementPerson">
+                Person / Employee Name <span class="required">*</span>
+            </label>
+
+            <input
+                id="movementPerson"
+                type="text"
+                maxlength="150"
+                placeholder="Enter full name"
+                required
+            >
+
+        </div>
+
+        <div class="field">
+
+            <label for="movementQuantity">
+                Quantity <span class="required">*</span>
+            </label>
+
+            <input
+                id="movementQuantity"
+                type="number"
+                min="1"
+                max="1000000000"
+                step="1"
+                value="1"
+                required
+            >
+
+            <span id="movementAvailable" class="help"></span>
+
+        </div>
+
+        <div class="field">
+
+            <label for="movementDate">
+                Date &amp; Time <span class="required">*</span>
+            </label>
+
+            <input
+                id="movementDate"
+                type="datetime-local"
+                required
+            >
+
+        </div>
+
+        <div class="field">
+
+            <label for="movementRemarks">Remarks / Work Area</label>
+
+            <textarea
+                id="movementRemarks"
+                rows="3"
+                maxlength="500"
+                placeholder="e.g. Substation, commissioning activity, work order..."
+            ></textarea>
+
+        </div>
+
+        <div class="form-actions">
+
+            <button
+                id="confirmMovementButton"
+                type="submit"
+                class="btn-primary"
+            >
+                Confirm
+            </button>
+
+            <button
+                id="cancelMovementButton"
+                type="button"
+                class="btn-secondary"
+            >
+                Cancel
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<footer>
+    KBR Electrical CSU &nbsp;|&nbsp; Electrical Commissioning Team
+    <br>
+    Local Inventory Management System &nbsp;•&nbsp; Version 2.0<br>Developed by Eng. Hassan.N
+</footer>
+
+<script>
+"use strict";
+
+(() => {
+
+    /*
+     * STORAGE COMPATIBILITY
+     *
+     * Existing key: inventoryParts
+     * Existing format: [{ n: "Part name", i: 10, o: 2 }]
+     *
+     * n = part name
+     * i = inside quantity
+     * o = outside quantity
+     *
+     * Additional fields:
+     * id, pn, category, location, min
+     *
+     * Transaction history is stored in inventoryTransactions.
+     * A recovery journal protects interrupted multi-key writes.
+     *
+     * SETUP:
+     * Save this file as index.html.
+     * Place your authorized kbr-logo.svg in the same directory.
+     * A text logo is displayed if the SVG is unavailable.
+     *
+     * This application is designed for single-user, local operation.
+     * Avoid simultaneous edits from multiple browser tabs.
+     *
+     * Existing outside quantities are aggregate quantities.
+     * Returns are validated against total outside stock, not against
+     * individual employee balances.
+     */
+
+    const PARTS_KEY = "inventoryParts";
+    const HISTORY_KEY = "inventoryTransactions";
+    const JOURNAL_KEY = "inventoryRecoveryJournalV2";
+
+    const MAX_QUANTITY = 1000000000;
+    const MAX_PARTS = 100000;
+    const MAX_HISTORY = 500000;
+    const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
+
+    const $ = id => document.getElementById(id);
+
+    let parts = [];
+    let history = [];
+    let storageSnapshot = null;
+    let toastTimer = null;
+    let busy = false;
+    let ready = false;
+
+    const numberFormat = new Intl.NumberFormat("en-US");
+
+    const movementLabels = {
+        checkout: "Check-Out",
+        return: "Return",
+        adjustment: "Stock Adjustment"
+    };
+
+    function uid() {
+        if (globalThis.crypto &&
+            typeof globalThis.crypto.randomUUID === "function") {
+            return globalThis.crypto.randomUUID();
+        }
+
+        return Date.now().toString(36) + "-" +
+            Math.random().toString(36).slice(2) + "-" +
+            Math.random().toString(36).slice(2);
+    }
+
+    function formatNumber(value) {
+        return numberFormat.format(value);
+    }
+
+    function localDateTime(date = new Date()) {
+        const pad = value => String(value).padStart(2, "0");
+
+        return date.getFullYear() + "-" +
+            pad(date.getMonth() + 1) + "-" +
+            pad(date.getDate()) + "T" +
+            pad(date.getHours()) + ":" +
+            pad(date.getMinutes());
+    }
+
+    function formatDate(value) {
+        const date = new Date(value);
+
+        if (!Number.isFinite(date.getTime())) {
+            return "Invalid date";
+        }
+
+        return date.toLocaleString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+        });
+    }
+
+    function notify(message, type = "") {
+        const toast = $("toast");
+
+        clearTimeout(toastTimer);
+
+        toast.textContent = message;
+        toast.className = "toast" + (type ? " " + type : "");
+        toast.hidden = false;
+
+        toastTimer = setTimeout(() => {
+            toast.hidden = true;
+        }, 5500);
+    }
+
+    function fail(message) {
+        throw new Error(message);
+    }
+
+    function showFatal(message) {
+        ready = false;
+
+        $("fatalError").textContent = message;
+        $("fatalError").hidden = false;
+        $("application").hidden = true;
+        $("storageStatus").textContent = "Storage unavailable";
+
+        if ($("movementDialog").open) {
+            $("movementDialog").close();
+        }
+    }
+
+    function isObject(value) {
+        return value !== null &&
+            typeof value === "object" &&
+            !Array.isArray(value);
+    }
+
+    function cleanText(value, label, maxLength, required = false) {
+        if (typeof value !== "string") {
+            fail(label + " must be text.");
+        }
+
+        const result = value.trim();
+
+        if (required && !result) {
+            fail(label + " is required.");
+        }
+
+        if (result.length > maxLength) {
+            fail(label + " exceeds " + maxLength + " characters.");
+        }
+
+        if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(result)) {
+            fail(label + " contains invalid control characters.");
+        }
+
+        return result;
+    }
+
+    function quantity(value, label, minimum = 0, allowLegacyString = false) {
+        if (
+            allowLegacyString &&
+            typeof value === "string" &&
+            /^\d+$/.test(value.trim())
+        ) {
+            value = Number(value.trim());
+        }
+
+        if (
+            typeof value !== "number" ||
+            !Number.isSafeInteger(value) ||
+            value < minimum ||
+            value > MAX_QUANTITY
+        ) {
+            fail(
+                label + " must be a whole number between " +
+                minimum + " and " + MAX_QUANTITY + "."
+            );
+        }
+
+        return value;
+    }
+
+    function inputQuantity(id, label, minimum = 0) {
+        const raw = $(id).value.trim();
+
+        if (!/^\d+$/.test(raw)) {
+            fail(label + " must be a valid whole number.");
+        }
+
+        return quantity(Number(raw), label, minimum);
+    }
+
+    function validateDate(value) {
+        if (
+            typeof value !== "string" ||
+            !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)
+        ) {
+            fail("Invalid transaction date.");
+        }
+
+        const date = new Date(value);
+
+        if (!Number.isFinite(date.getTime())) {
+            fail("Invalid transaction date.");
+        }
+
+        const canonical = date.toISOString();
+
+        if (canonical.slice(0, 19) !== value.slice(0, 19)) {
+            fail("Invalid calendar date.");
+        }
+
+        return canonical;
+    }
+function normalizeCalibration(c) {
+if (c == null) return null;
+if (!isObject(c))
+fail("Invalid calibration.");
+const out = {};
+for (const k of
+["status","date","expiry","duration","name","data"]) {
+out[k] = c[k] ?? "";
+if (typeof out[k] !== "string" ||
+out[k].length > (k === "data" ? 1400000 : 200))
+fail("Invalid input.");
+}
+if (out.data &&
+!/^data:(application\/pdf|image\/png|image\/jpeg);base64,[A-Za-z0-9+\/]*={0,2}$/.test(out.data))
+fail("Invalid certificate.");
+return out;
+}
+
+    function normalizeParts(data) {
+        if (!Array.isArray(data)) {
+            fail("Inventory data must be an array.");
+        }
+
+        if (data.length > MAX_PARTS) {
+            fail("Inventory exceeds the supported record limit.");
+        }
+
+        const usedIds = new Set();
+
+        return data.map((item, index) => {
+
+            const label = "Part record " + (index + 1);
+
+            if (!isObject(item)) {
+                fail(label + " must be an object.");
+            }
+
+            const id = item.id === undefined
+                ? uid()
+                : cleanText(item.id, label + " ID", 150, true);
+
+            if (usedIds.has(id)) {
+                fail("Duplicate part record ID: " + id);
+            }
+
+            usedIds.add(id);
+
+            return {
+                id: id,
+cal: normalizeCalibration(item.cal),
+                n: cleanText(
+                    item.n,
+                    label + " name",
+                    200,
+                    true
+                ),
+
+                i: quantity(
+                    item.i,
+                    label + " inside quantity",
+                    0,
+                    true
+                ),
+
+                o: quantity(
+                    item.o,
+                    label + " outside quantity",
+                    0,
+                    true
+                ),
+
+                pn: cleanText(
+                    item.pn ?? item.partNumber ?? "",
+                    label + " part number",
+                    100
+                ),
+
+                category: cleanText(
+                    item.category ?? "",
+                    label + " category",
+                    100
+                ),
+
+                location: cleanText(
+                    item.location ?? "",
+                    label + " location",
+                    150
+                ),
+
+                min: quantity(
+                    item.min ?? item.minimumStock ?? 0,
+                    label + " minimum stock",
+                    0,
+                    true
+                )
+            };
+
+        });
+    }
+
+    function normalizeHistory(data) {
+        if (!Array.isArray(data)) {
+            fail("Transaction history must be an array.");
+        }
+
+        if (data.length > MAX_HISTORY) {
+            fail("Transaction history exceeds the supported record limit.");
+        }
+
+        const usedIds = new Set();
+
+        return data.map((item, index) => {
+
+            const label = "Transaction " + (index + 1);
+
+            if (!isObject(item)) {
+                fail(label + " must be an object.");
+            }
+
+            const id = cleanText(item.id, label + " ID", 150, true);
+
+            if (usedIds.has(id)) {
+                fail("Duplicate transaction ID.");
+            }
+
+            usedIds.add(id);
+
+            if (!["checkout", "return", "adjustment"].includes(item.type)) {
+                fail(label + " has an invalid transaction type.");
+            }
+
+            const result = {
+                id: id,
+
+                partId: cleanText(
+                    item.partId,
+                    label + " part ID",
+                    150,
+                    true
+                ),
+
+                partName: cleanText(
+                    item.partName,
+                    label + " part name",
+                    200,
+                    true
+                ),
+
+                partNumber: cleanText(
+                    item.partNumber ?? "",
+                    label + " part number",
+                    100
+                ),
+
+                type: item.type,
+
+                person: cleanText(
+                    item.person,
+                    label + " person",
+                    150,
+                    true
+                ),
+
+                date: validateDate(item.date),
+
+                quantity: quantity(
+                    item.quantity,
+                    label + " quantity",
+                    item.type === "adjustment" ? 0 : 1
+                ),
+
+                insideBefore: quantity(
+                    item.insideBefore,
+                    label + " inside before"
+                ),
+
+                outsideBefore: quantity(
+                    item.outsideBefore,
+                    label + " outside before"
+                ),
+
+                insideAfter: quantity(
+                    item.insideAfter,
+                    label + " inside after"
+                ),
+
+                outsideAfter: quantity(
+                    item.outsideAfter,
+                    label + " outside after"
+                ),
+
+                remarks: cleanText(
+                    item.remarks ?? "",
+                    label + " remarks",
+                    500
+                )
+            };
+
+            if (result.type === "checkout") {
+                if (
+                    result.insideBefore - result.quantity !== result.insideAfter ||
+                    result.outsideBefore + result.quantity !== result.outsideAfter
+                ) {
+                    fail(label + " has inconsistent check-out quantities.");
+                }
+            }
+
+            if (result.type === "return") {
+                if (
+                    result.insideBefore + result.quantity !== result.insideAfter ||
+                    result.outsideBefore - result.quantity !== result.outsideAfter
+                ) {
+                    fail(label + " has inconsistent return quantities.");
+                }
+            }
+
+            if (result.type === "adjustment") {
+                if (result.quantity !== 0) {
+                    fail(label + " has an invalid adjustment quantity.");
+                }
+
+                if (
+                    result.insideBefore === result.insideAfter &&
+                    result.outsideBefore === result.outsideAfter
+                ) {
+                    fail(label + " does not change stock quantities.");
+                }
+            }
+
+            return result;
+
+        });
+    }
+
+    function readStorageSnapshot() {
+        return {
+            parts: localStorage.getItem(PARTS_KEY),
+            history: localStorage.getItem(HISTORY_KEY)
+        };
+    }
+
+    function sameSnapshot(a, b) {
+        return a && b &&
+            a.parts === b.parts &&
+            a.history === b.history;
+    }
+
+    function restoreStorageValue(key, value) {
+        if (value === null) {
+            localStorage.removeItem(key);
+        } else {
+            localStorage.setItem(key, value);
+        }
+    }
+
+    function recoverInterruptedWrite() {
+        const raw = localStorage.getItem(JOURNAL_KEY);
+
+        if (raw === null) {
+            return;
+        }
+
+        const journal = JSON.parse(raw);
+
+        if (
+            !isObject(journal) ||
+            journal.version !== 1 ||
+            !isObject(journal.before) ||
+            !isObject(journal.after)
+        ) {
+            fail("Invalid recovery journal. Existing data has not been reset.");
+        }
+
+        for (const snapshot of [journal.before, journal.after]) {
+            for (const key of ["parts", "history"]) {
+                if (
+                    snapshot[key] !== null &&
+                    typeof snapshot[key] !== "string"
+                ) {
+                    fail("Invalid recovery journal contents.");
+                }
+            }
+        }
+
+        normalizeParts(JSON.parse(journal.after.parts ?? "[]"));
+        normalizeHistory(JSON.parse(journal.after.history ?? "[]"));
+
+        const current = readStorageSnapshot();
+
+        const recognized =
+            [journal.before.parts, journal.after.parts].includes(current.parts) &&
+            [journal.before.history, journal.after.history].includes(current.history);
+
+        if (!recognized) {
+            fail("Conflicting storage changes detected during recovery.");
+        }
+
+        if (!sameSnapshot(current, journal.after)) {
+            restoreStorageValue(PARTS_KEY, journal.before.parts);
+            restoreStorageValue(HISTORY_KEY, journal.before.history);
+        }
+
+        localStorage.removeItem(JOURNAL_KEY);
+    }
+
+    function ensureCurrentStorage() {
+        if (!ready) {
+            fail("The inventory system is not ready.");
+        }
+
+        if (localStorage.getItem(JOURNAL_KEY) !== null) {
+            fail("An unfinished storage operation exists. Reload the page.");
+        }
+
+        if (!sameSnapshot(readStorageSnapshot(), storageSnapshot)) {
+            fail(
+                "Inventory data was changed in another tab. " +
+                "Reload this page before making changes."
+            );
+        }
+    }
+
+function openCalibration(id) {
+const part = parts.find(p => p.id === id);
+if (!part) return;
+const c = part.cal || {};
+const d = document.createElement("dialog");
+d.style.cssText = "width:min(620px,90vw);max-height:90vh;overflow:auto;padding:24px;border:0;border-radius:12px";
+d.className = "calibration";
+d.innerHTML = `<style>.calibration label{display:block;margin:10px 0}.calibration input,.calibration select{width:100%}
+.calibration input[type=checkbox]{width:auto}</style><form>
+<h2>Calibration</h2><p class="cal-part"></p>
+<label>Status<select name="status"><option value="">Not specified</option>
+<option>Under calibration</option><option>Calibrated</option><option>Expired</option></select></label>
+<label>Calibration date<input type="date" name="date"></label>
+<label>Expiry date<input type="date" name="expiry"></label>
+<label>Period / duration<input name="duration" maxlength="200" placeholder="e.g. 12 months"></label>
+<label>Certificate (PDF, PNG or JPEG, max 1 MB)<input type="file" name="upload" accept="application/pdf,image/png,image/jpeg"></label>
+<label><input type="checkbox" name="removeCert"> Remove existing certificate</label>
+<p class="cert"></p><iframe class="preview" title="Certificate  preview" sandbox hidden style="width:100%;height:300px"></iframe>
+<p class="cal-error" role="alert"></p><button type="submit">Save</button>
+<button type="button" class="cancel">Cancel</button></form>`;
+const f = d.querySelector("form");
+d.querySelector(".cal-part").textContent = part.n;
+for (const k of ["status","date","expiry","duration"]) f.elements[k].value = c[k] || "";
+if (c.data) {
+const a = document.createElement("a");
+a.href = c.data; a.download = c.name || "certificate"; a.textContent = c.name || "Download certificate";
+d.querySelector(".cert").append(a);
+const v = d.querySelector(".preview"); v.src = c.data; v.hidden = false;
+}
+d.querySelector(".cancel").onclick = () => d.close();
+f.onsubmit = async e => {
+e.preventDefault();
+const btn = f.querySelector('[type="submit"]');
+if (btn.disabled) return;
+btn.disabled = true;
+try {
+const file = f.elements.upload.files[0];
+if (file && (file.size > 1048576 || !["application/pdf","image/png","image/jpeg"].includes(file.type))) throw new Error("Choose a PDF, PNG or JPEG up to 1 MB.");
+const date = f.elements.date.value, expiry = f.elements.expiry.value;
+if (date && expiry && expiry < date) throw new Error("Expiry cannot precede calibration date.");
+let name = c.name || "", data = c.data || "";
+if (f.elements.removeCert.checked) { name = ""; data = ""; }
+if (file) {
+name = file.name.slice(0,200);
+data = await new Promise((resolve,reject) => {
+const r = new FileReader();
+r.onload = () => resolve(r.result);
+r.onerror = () => reject(new Error("Could not read certificate."));
+r.readAsDataURL(file);
+});
+}
+if (!d.open) return;
+if (!parts.some(p => p.id === id)) throw new Error("Device no longer exists.");
+const cal = {status: f.elements.status.value, date, expiry,
+duration: f.elements.duration.value.trim(), name, data};
+commit(parts.map(p => p.id === id ? {...p, cal} : p), history);
+d.close();
+} catch (err) {
+if (d.open) d.querySelector(".cal-error").textContent = err.message || "Could not save.";
+} finally { btn.disabled = false; }
+};
+d.addEventListener("close", () => d.remove());
+document.body.append(d);
+d.showModal();
+}
+    function commit(nextParts, nextHistory) {
+        if (busy) {
+            fail("Another storage operation is in progress.");
+        }
+
+        busy = true;
+
+        try {
+            ensureCurrentStorage();
+
+            const validatedParts = normalizeParts(nextParts);
+            const validatedHistory = normalizeHistory(nextHistory);
+
+            const before = readStorageSnapshot();
+
+            const after = {
+                parts: JSON.stringify(validatedParts),
+                history: JSON.stringify(validatedHistory)
+            };
+
+            const journal = {
+                version: 1,
+                before: before,
+                after: after
+            };
+
+            let journalWritten = false;
+
+            try {
+                localStorage.setItem(
+                    JOURNAL_KEY,
+                    JSON.stringify(journal)
+                );
+
+                journalWritten = true;
+
+                localStorage.setItem(PARTS_KEY, after.parts);
+                localStorage.setItem(HISTORY_KEY, after.history);
+                localStorage.removeItem(JOURNAL_KEY);
+
+            } catch (error) {
+
+                if (journalWritten) {
+                    try {
+                        restoreStorageValue(PARTS_KEY, before.parts);
+                        restoreStorageValue(HISTORY_KEY, before.history);
+                        localStorage.removeItem(JOURNAL_KEY);
+
+                    } catch (rollbackError) {
+                        showFatal(
+                            "Storage recovery is required. Do not clear browser " +
+                            "data. Reload the page to attempt recovery."
+                        );
+
+                        fail("The storage operation could not be recovered.");
+                    }
+                }
+
+                fail(
+                    "Unable to save data. Browser storage may be full or " +
+                    "unavailable. Existing records were not intentionally replaced."
+                );
+            }
+
+            parts = validatedParts;
+            history = validatedHistory;
+            storageSnapshot = after;
+
+            $("storageStatus").textContent =
+                "Saved locally • " +
+                new Date().toLocaleTimeString("en-GB");
+
+        } finally {
+            busy = false;
+        }
+
+        renderAll();
+    }
+
+    function loadData() {
+        recoverInterruptedWrite();
+
+        storageSnapshot = readStorageSnapshot();
+
+        const rawParts = JSON.parse(storageSnapshot.parts ?? "[]");
+        const rawHistory = JSON.parse(storageSnapshot.history ?? "[]");
+
+        parts = normalizeParts(rawParts);
+        history = normalizeHistory(rawHistory);
+
+        ready = true;
+
+        /*
+         * Automatically migrate the original {n,i,o} records.
+         * Original field names and quantities are retained.
+         * Invalid existing data is never silently discarded.
+         */
+
+        if (
+            JSON.stringify(parts) !== JSON.stringify(rawParts) ||
+            JSON.stringify(history) !== JSON.stringify(rawHistory)
+        ) {
+            commit(parts, history);
+        }
+
+        $("storageStatus").textContent = "Local storage active";
+    }
+
+    function getStockStatus(part) {
+        if (part.i === 0) {
+            return "out";
+        }
+
+        if (part.i <= part.min) {
+            return "low";
+        }
+
+        return "available";
+    }
+
+    function createCell(row, value, className = "") {
+        const cell = document.createElement("td");
+
+        cell.textContent = String(value);
+
+        if (className) {
+            cell.className = className;
+        }
+
+        row.appendChild(cell);
+
+        return cell;
+    }
+
+    function createBadge(label, className) {
+        const badge = document.createElement("span");
+
+        badge.className = "badge " + className;
+        badge.textContent = label;
+
+        return badge;
+    }
+
+    function createButton(label, className, handler, disabled = false) {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.textContent = label;
+        button.className = "btn-small " + className;
+        button.disabled = disabled;
+
+        button.addEventListener("click", handler);
+
+        return button;
+    }
+
+    function emptyRow(body, columns, message) {
+        const row = document.createElement("tr");
+        const cell = createCell(row, message, "empty");
+
+        cell.colSpan = columns;
+        body.appendChild(row);
+    }
+
+    function renderStats() {
+        $("totalParts").textContent = formatNumber(parts.length);
+
+        $("totalInside").textContent = formatNumber(
+            parts.reduce((sum, part) => sum + part.i, 0)
+        );
+
+        $("totalOutside").textContent = formatNumber(
+            parts.reduce((sum, part) => sum + part.o, 0)
+        );
+
+        const lowParts = parts.filter(
+            part => getStockStatus(part) !== "available"
+        );
+
+        $("totalLow").textContent = formatNumber(lowParts.length);
+
+        $("lowStockAlert").hidden = lowParts.length === 0;
+
+        $("lowStockMessage").textContent =
+            lowParts.length + " part record(s) require stock attention.";
+
+        const list = $("lowStockList");
+
+        list.replaceChildren();
+
+        lowParts.slice(0, 8).forEach(part => {
+            const item = document.createElement("li");
+
+            item.textContent =
+                part.n +
+                (part.pn ? " [" + part.pn + "]" : "") +
+                " — Inside: " + formatNumber(part.i) +
+                " / Minimum: " + formatNumber(part.min);
+
+            list.appendChild(item);
+        });
+
+        if (lowParts.length > 8) {
+            const item = document.createElement("li");
+
+            item.textContent =
+                "And " + (lowParts.length - 8) + " more record(s).";
+
+            list.appendChild(item);
+        }
+    }
+
+    function populateFilter(id, values, defaultLabel) {
+        const select = $(id);
+        const previous = select.value;
+
+        select.replaceChildren();
+
+        const first = document.createElement("option");
+
+        first.value = "";
+        first.textContent = defaultLabel;
+
+        select.appendChild(first);
+
+        const unique = [...new Set(values.filter(Boolean))]
+            .sort((a, b) => a.localeCompare(b));
+
+        unique.forEach(value => {
+            const option = document.createElement("option");
+
+            option.value = value;
+            option.textContent = value;
+
+            select.appendChild(option);
+        });
+
+        select.value = unique.includes(previous) ? previous : "";
+    }
+
+    function renderFilters() {
+        populateFilter(
+            "categoryFilter",
+            parts.map(part => part.category),
+            "All Categories"
+        );
+
+        populateFilter(
+            "locationFilter",
+            parts.map(part => part.location),
+            "All Locations"
+        );
+    }
+
+    function renderInventory() {
+        const search = $("searchInput").value.trim().toLowerCase();
+        const category = $("categoryFilter").value;
+        const location = $("locationFilter").value;
+        const status = $("stockFilter").value;
+
+        const filtered = parts.filter(part => {
+
+            const searchable = [
+                part.n,
+                part.pn,
+                part.category,
+                part.location
+            ].join(" ").toLowerCase();
+
+            if (search && !searchable.includes(search)) {
+                return false;
+            }
+
+            if (category && part.category !== category) {
+                return false;
+            }
+
+            if (location && part.location !== location) {
+                return false;
+            }
+
+            if (status === "outside") {
+                return part.o > 0;
+            }
+
+            if (status && getStockStatus(part) !== status) {
+                return false;
+            }
+
+            return true;
+        });
+
+        $("recordCount").textContent =
+            formatNumber(filtered.length) + " of " +
+            formatNumber(parts.length) + " records";
+
+        const body = $("inventoryBody");
+
+        body.replaceChildren();
+
+        if (!filtered.length) {
+            emptyRow(body, 11, "No matching inventory records found.");
+            return;
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        filtered.forEach((part, index) => {
+
+            const row = document.createElement("tr");
+            const stockStatus = getStockStatus(part);
+
+            if (stockStatus === "low") {
+                row.className = "low-stock";
+            }
+
+            if (stockStatus === "out") {
+                row.className = "out-of-stock";
+            }
+
+            createCell(row, index + 1);
+            createCell(row, part.n);
+            createCell(row, part.pn || "—");
+            createCell(row, part.category || "—");
+            createCell(row, part.location || "—");
+
+            createCell(
+                row,
+                formatNumber(part.i),
+                "number quantity-inside"
+            );
+
+            createCell(
+                row,
+                formatNumber(part.o),
+                "number quantity-outside"
+            );
+
+            createCell(row, formatNumber(part.i + part.o), "number");
+            createCell(row, formatNumber(part.min), "number");
+
+            const statusCell = createCell(row, "");
+
+            if (stockStatus === "out") {
+                statusCell.appendChild(
+                    createBadge("OUT OF STOCK", "badge-out")
+                );
+            } else if (stockStatus === "low") {
+                statusCell.appendChild(
+                    createBadge("LOW STOCK", "badge-low")
+                );
+            } else {
+                statusCell.appendChild(
+                    createBadge("AVAILABLE", "badge-ok")
+                );
+            }
+
+            const actionCell = createCell(row, "", "no-print");
+            const actionGroup = document.createElement("div");
+
+            actionGroup.className = "actions";
+
+actionGroup.append(createButton("Calibration", "btn-secondary", () => openCalibration(part.id)));
+            actionGroup.append(
+                createButton(
+                    "Edit",
+                    "btn-secondary",
+                    () => editPart(part.id)
+                ),
+
+                createButton(
+                    "Check-Out",
+                    "btn-warning",
+                    () => openMovement(part.id, "checkout"),
+                    part.i === 0 || part.o >= MAX_QUANTITY
+                ),
+
+                createButton(
+                    "Return",
+                    "btn-success",
+                    () => openMovement(part.id, "return"),
+                    part.o === 0 || part.i >= MAX_QUANTITY
+                ),
+
+                createButton(
+                    "Delete",
+                    "btn-danger",
+                    () => deletePart(part.id),
+                    part.o > 0
+                )
+            );
+
+            actionCell.appendChild(actionGroup);
+            fragment.appendChild(row);
+
+        });
+
+        body.appendChild(fragment);
+    }
+
+    function renderHistory() {
+        const search = $("historySearch").value.trim().toLowerCase();
+        const type = $("historyType").value;
+        const from = $("historyFrom").value;
+        const to = $("historyTo").value;
+
+        const body = $("historyBody");
+
+        body.replaceChildren();
+
+        if (from && to && from > to) {
+            $("historyCount").textContent = "Invalid date range";
+
+            emptyRow(
+                body,
+                9,
+                "The start date must not be after the end date."
+            );
+
+            return;
+        }
+
+        const filtered = history.filter(transaction => {
+
+            const searchable = [
+                transaction.partName,
+                transaction.partNumber,
+                transaction.person,
+                transaction.remarks
+            ].join(" ").toLowerCase();
+
+            const date = localDateTime(
+                new Date(transaction.date)
+            ).slice(0, 10);
+
+            return (
+                (!search || searchable.includes(search)) &&
+                (!type || transaction.type === type) &&
+                (!from || date >= from) &&
+                (!to || date <= to)
+            );
+
+        }).sort((a, b) => {
+
+            return new Date(b.date).getTime() -
+                new Date(a.date).getTime();
+
+        });
+
+        $("historyCount").textContent =
+            formatNumber(filtered.length) + " of " +
+            formatNumber(history.length) + " transactions";
+
+        if (!filtered.length) {
+            emptyRow(body, 9, "No matching transactions found.");
+            return;
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        filtered.forEach(transaction => {
+
+            const row = document.createElement("tr");
+
+            createCell(row, formatDate(transaction.date));
+
+            const typeCell = createCell(row, "");
+
+            const badgeClass =
+                transaction.type === "checkout" ? "badge-low" :
+                transaction.type === "return" ? "badge-ok" :
+                "badge-blue";
+
+            typeCell.appendChild(
+                createBadge(
+                    movementLabels[transaction.type],
+                    badgeClass
+                )
+            );
+
+            createCell(row, transaction.partName);
+            createCell(row, transaction.partNumber || "—");
+            createCell(row, transaction.person);
+
+            createCell(
+                row,
+                transaction.type === "adjustment"
+                    ? "—"
+                    : formatNumber(transaction.quantity),
+                "number"
+            );
+
+            createCell(
+                row,
+                formatNumber(transaction.insideAfter),
+                "number quantity-inside"
+            );
+
+            createCell(
+                row,
+                formatNumber(transaction.outsideAfter),
+                "number quantity-outside"
+            );
+
+            createCell(row, transaction.remarks || "—");
+
+            fragment.appendChild(row);
+
+        });
+
+        body.appendChild(fragment);
+    }
+
+    function renderAll() {
+        renderStats();
+        renderFilters();
+        renderInventory();
+        renderHistory();
+    }
+
+    function resetPartForm() {
+        $("partForm").reset();
+        $("editId").value = "";
+
+        $("insideQty").value = "0";
+        $("outsideQty").value = "0";
+        $("minimumStock").value = "0";
+
+        $("formTitle").textContent = "Add New Part";
+        $("savePartButton").textContent = "+ Add Part";
+        $("cancelEditButton").hidden = true;
+    }
+
+    function focusPartForm() {
+        $("partPanel").scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+        $("partName").focus({ preventScroll: true });
+    }
+
+    function editPart(id) {
+        const part = parts.find(item => item.id === id);
+
+        if (!part) {
+            notify("Part record not found.", "error");
+            return;
+        }
+
+        $("editId").value = part.id;
+        $("partName").value = part.n;
+        $("partNumber").value = part.pn;
+        $("category").value = part.category;
+        $("location").value = part.location;
+        $("insideQty").value = part.i;
+        $("outsideQty").value = part.o;
+        $("minimumStock").value = part.min;
+
+        $("formTitle").textContent = "Edit Part";
+        $("savePartButton").textContent = "Save Changes";
+        $("cancelEditButton").hidden = false;
+
+        focusPartForm();
+    }
+
+    function makeTransaction(
+        before,
+        after,
+        type,
+        person,
+        amount,
+        date,
+        remarks
+    ) {
+        return {
+            id: uid(),
+            partId: after.id,
+            partName: after.n,
+            partNumber: after.pn,
+            type: type,
+            person: person,
+            date: date,
+            quantity: amount,
+            insideBefore: before.i,
+            outsideBefore: before.o,
+            insideAfter: after.i,
+            outsideAfter: after.o,
+            remarks: remarks
+        };
+    }
+
+    function savePart(event) {
+        event.preventDefault();
+
+        try {
+            ensureCurrentStorage();
+
+            const editId = $("editId").value;
+
+            const record = {
+                id: editId || uid(),
+
+                n: cleanText(
+                    $("partName").value,
+                    "Part name",
+                    200,
+                    true
+                ),
+
+                pn: cleanText(
+                    $("partNumber").value,
+                    "Part number",
+                    100
+                ),
+
+                category: cleanText(
+                    $("category").value,
+                    "Category",
+                    100
+                ),
+
+                location: cleanText(
+                    $("location").value,
+                    "Storage location",
+                    150
+                ),
+
+                i: inputQuantity("insideQty", "Inside quantity"),
+
+                o: inputQuantity("outsideQty", "Outside quantity"),
+
+                min: inputQuantity("minimumStock", "Minimum stock")
+            };
+
+            const duplicate = parts.find(part =>
+                part.id !== record.id &&
+                part.n.toLowerCase() === record.n.toLowerCase() &&
+                part.pn.toLowerCase() === record.pn.toLowerCase() &&
+                part.location.toLowerCase() === record.location.toLowerCase()
+            );
+
+            if (duplicate) {
+                if (!window.confirm(
+                    "A matching part name, part number and location already " +
+                    "exist. Do you want to save a separate record?"
+                )) {
+                    return;
+                }
+            }
+
+            let nextParts;
+            let nextHistory = [...history];
+
+            if (editId) {
+
+                const previous = parts.find(part => part.id === editId);
+
+                if (!previous) {
+                    fail("The part being edited no longer exists.");
+                }
+                record.cal = previous.cal;
+                if (
+                    previous.i !== record.i ||
+                    previous.o !== record.o
+                ) {
+                    const confirmed = window.confirm(
+                        "You are manually adjusting stock quantities.\n\n" +
+                        "Inside: " + previous.i + " → " + record.i + "\n" +
+                        "Outside: " + previous.o + " → " + record.o + "\n\n" +
+                        "This adjustment will be recorded in the history. Continue?"
+                    );
+
+                    if (!confirmed) {
+                        return;
+                    }
+
+                    const personInput = window.prompt(
+                        "Enter the name of the person authorizing this adjustment:"
+                    );
+
+                    if (personInput === null) {
+                        return;
+                    }
+
+                    const person = cleanText(
+                        personInput,
+                        "Authorizing person",
+                        150,
+                        true
+                    );
+
+                    const reasonInput = window.prompt(
+                        "Enter the reason for the stock adjustment:"
+                    );
+
+                    if (reasonInput === null) {
+                        return;
+                    }
+
+                    const reason = cleanText(
+                        reasonInput,
+                        "Adjustment reason",
+                        500,
+                        true
+                    );
+
+                    nextHistory.push(
+                        makeTransaction(
+                            previous,
+                            record,
+                            "adjustment",
+                            person,
+                            0,
+                            new Date().toISOString(),
+                            reason
+                        )
+                    );
+                }
+
+                nextParts = parts.map(
+                    part => part.id === editId ? record : part
+                );
+
+            } else {
+
+                nextParts = [...parts, record];
+
+            }
+
+            commit(nextParts, nextHistory);
+
+            resetPartForm();
+
+            notify(
+                editId
+                    ? "Part updated successfully."
+                    : "New part added successfully.",
+                "success"
+            );
+
+        } catch (error) {
+            notify(error.message, "error");
+        }
+    }
+
+    function deletePart(id) {
+        try {
+            ensureCurrentStorage();
+
+            const part = parts.find(item => item.id === id);
+
+            if (!part) {
+                fail("Part record not found.");
+            }
+
+            if (part.o > 0) {
+                fail(
+                    "This part cannot be deleted while quantities remain outside."
+                );
+            }
+
+            const confirmed = window.confirm(
+                "Delete this inventory record?\n\n" +
+                "Part: " + part.n + "\n" +
+                "Part Number: " + (part.pn || "Not specified") + "\n" +
+                "Inside Quantity: " + part.i + "\n\n" +
+                "Existing transaction history will be retained."
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            commit(
+                parts.filter(item => item.id !== id),
+                history
+            );
+
+            if ($("editId").value === id) {
+                resetPartForm();
+            }
+
+            notify("Part deleted successfully.", "success");
+
+        } catch (error) {
+            notify(error.message, "error");
+        }
+    }
+
+    function movementLimit(part, type) {
+        return type === "checkout"
+            ? Math.min(part.i, MAX_QUANTITY - part.o)
+            : Math.min(part.o, MAX_QUANTITY - part.i);
+    }
+
+    function openMovement(id, type) {
+        try {
+            ensureCurrentStorage();
+
+            const part = parts.find(item => item.id === id);
+
+            if (!part) {
+                fail("Part record not found.");
+            }
+
+            if (!["checkout", "return"].includes(type)) {
+                fail("Invalid movement type.");
+            }
+
+            const limit = movementLimit(part, type);
+
+            if (limit < 1) {
+                fail("No quantity is available for this transaction.");
+            }
+
+            $("movementForm").reset();
+
+            $("movementPartId").value = id;
+            $("movementType").value = type;
+
+            $("movementTitle").textContent =
+                type === "checkout" ? "Check-Out Part" : "Return Part";
+
+            $("movementSummary").textContent =
+                part.n +
+                (part.pn ? " [" + part.pn + "]" : "") +
+                " | Inside: " + formatNumber(part.i) +
+                " | Outside: " + formatNumber(part.o);
+
+            $("movementQuantity").value = "1";
+            $("movementQuantity").max = String(limit);
+
+            $("movementAvailable").textContent =
+                "Maximum permitted quantity: " + formatNumber(limit);
+
+            $("movementDate").value = localDateTime();
+            $("movementDate").max = localDateTime();
+
+            $("confirmMovementButton").textContent =
+                type === "checkout" ? "Confirm Check-Out" : "Confirm Return";
+
+            $("confirmMovementButton").className =
+                type === "checkout" ? "btn-primary" : "btn-success";
+
+            $("movementDialog").showModal();
+            $("movementPerson").focus();
+
+        } catch (error) {
+            notify(error.message, "error");
+        }
+    }
+
+    function saveMovement(event) {
+        event.preventDefault();
+
+        try {
+            ensureCurrentStorage();
+
+            const id = $("movementPartId").value;
+            const type = $("movementType").value;
+
+            if (!["checkout", "return"].includes(type)) {
+                fail("Invalid movement type.");
+            }
+
+            const part = parts.find(item => item.id === id);
+
+            if (!part) {
+                fail("Part record not found.");
+            }
+
+            const person = cleanText(
+                $("movementPerson").value,
+                "Person name",
+                150,
+                true
+            );
+
+            const amount = inputQuantity(
+                "movementQuantity",
+                "Movement quantity",
+                1
+            );
+
+            const rawDate = $("movementDate").value;
+            const date = new Date(rawDate);
+
+            if (
+                !rawDate ||
+                !Number.isFinite(date.getTime()) ||
+                localDateTime(date) !== rawDate
+            ) {
+                fail("Please enter a valid local date and time.");
+            }
+
+            if (date.getTime() > Date.now()) {
+                fail("Transaction date cannot be in the future.");
+            }
+
+            const remarks = cleanText(
+                $("movementRemarks").value,
+                "Remarks",
+                500
+            );
+
+            const limit = movementLimit(part, type);
+
+            if (amount > limit) {
+                fail(
+                    "Requested quantity exceeds the available quantity of " +
+                    formatNumber(limit) + "."
+                );
+            }
+
+            const updated = { ...part };
+
+            if (type === "checkout") {
+                updated.i -= amount;
+                updated.o += amount;
+            } else {
+                updated.i += amount;
+                updated.o -= amount;
+            }
+
+            quantity(updated.i, "Updated inside quantity");
+            quantity(updated.o, "Updated outside quantity");
+
+            if (updated.i + updated.o !== part.i + part.o) {
+                fail("Stock integrity validation failed.");
+            }
+
+            const transaction = makeTransaction(
+                part,
+                updated,
+                type,
+                person,
+                amount,
+                date.toISOString(),
+                remarks
+            );
+
+            commit(
+                parts.map(item => item.id === id ? updated : item),
+                [...history, transaction]
+            );
+
+            /*
+             * Cancel any open edit of this record to prevent an old
+             * quantity in the edit form from overwriting the movement.
+             */
+
+            if ($("editId").value === id) {
+                resetPartForm();
+            }
+
+            $("movementDialog").close();
+            $("movementForm").reset();
+
+            notify(
+                movementLabels[type] + " completed successfully.",
+                "success"
+            );
+
+        } catch (error) {
+            notify(error.message, "error");
+
+            /*
+             * The toast may be behind a modal dialog in some browsers.
+             * An alert ensures transaction errors remain visible.
+             */
+
+            if ($("movementDialog").open) {
+                window.alert(error.message);
+            }
+        }
+    }
+
+    function exportBackup() {
+        try {
+            ensureCurrentStorage();
+
+            const backup = {
+                application: "KBR Electrical CSU Inventory",
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                inventoryParts: parts,
+                inventoryTransactions: history
+            };
+
+            const json = JSON.stringify(backup, null, 2);
+
+            const blob = new Blob(
+                [json],
+                { type: "application/json;charset=utf-8" }
+            );
+
+            if (blob.size > MAX_IMPORT_BYTES) {
+                fail(
+                    "Backup exceeds the supported import file size. " +
+                    "Preserve your browser data and review storage capacity."
+                );
+            }
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            link.href = url;
+
+            link.download =
+                "KBR_Electrical_CSU_Inventory_" +
+                localDateTime().replace(/[:T]/g, "-") +
+                ".json";
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => {
+                URL.revokeObjectURL(url);
+            }, 1000);
+
+            notify("JSON backup export prepared.", "success");
+
+        } catch (error) {
+            notify(error.message, "error");
+        }
+    }
+
+    async function importBackup(event) {
+        const file = event.target.files[0];
+
+        event.target.value = "";
+
+        if (!file) {
+            return;
+        }
+
+        try {
+            ensureCurrentStorage();
+
+            const originalSnapshot = readStorageSnapshot();
+
+            if (file.size > MAX_IMPORT_BYTES) {
+                fail("Backup file exceeds the 25 MB size limit.");
+            }
+
+            if (file.size === 0) {
+                fail("The selected backup file is empty.");
+            }
+
+            const raw = await file.text();
+
+            let data;
+
+            try {
+                data = JSON.parse(raw);
+            } catch (error) {
+                fail("The selected file is not valid JSON.");
+            }
+
+            let importedParts;
+            let importedHistory;
+            let legacy = false;
+
+            /*
+             * Supported backup formats:
+             *
+             * 1. Original inventoryParts array:
+             *    [{n:"Part",i:10,o:2}]
+             *
+             * 2. Object containing inventoryParts and optional history.
+             *
+             * 3. Version 2 backup exported by this application.
+             */
+
+            if (Array.isArray(data)) {
+
+                legacy = true;
+
+                importedParts = normalizeParts(data);
+                importedHistory = [];
+
+            } else if (
+                isObject(data) &&
+                Array.isArray(data.inventoryParts)
+            ) {
+
+                if (
+                    data.version !== undefined &&
+                    ![1, 2].includes(data.version)
+                ) {
+                    fail("Unsupported backup version.");
+                }
+
+                if (
+                    data.version === 2 &&
+                    !Array.isArray(data.inventoryTransactions)
+                ) {
+                    fail("Version 2 backups must contain transaction history.");
+                }
+
+                legacy = data.inventoryTransactions === undefined;
+
+                importedParts = normalizeParts(data.inventoryParts);
+
+                importedHistory = normalizeHistory(
+                    data.inventoryTransactions === undefined
+                        ? []
+                        : data.inventoryTransactions
+                );
+
+            } else {
+
+                fail("Invalid backup structure. No inventory array was found.");
+
+            }
+
+            if (!sameSnapshot(originalSnapshot, readStorageSnapshot())) {
+                fail(
+                    "Inventory changed while reading the backup. " +
+                    "Please select the file again."
+                );
+            }
+
+            const importedInside = importedParts.reduce(
+                (sum, part) => sum + part.i,
+                0
+            );
+
+            const importedOutside = importedParts.reduce(
+                (sum, part) => sum + part.o,
+                0
+            );
+
+            const confirmed = window.confirm(
+                "VALIDATED BACKUP — CONFIRM RESTORE\n\n" +
+
+                "Current inventory records: " + parts.length + "\n" +
+                "Current transactions: " + history.length + "\n\n" +
+
+                "Imported inventory records: " + importedParts.length + "\n" +
+                "Imported inside quantity: " + importedInside + "\n" +
+                "Imported outside quantity: " + importedOutside + "\n" +
+                "Imported transactions: " + importedHistory.length + "\n\n" +
+
+                (legacy
+                    ? "WARNING: This backup has no transaction history.\n\n"
+                    : "") +
+
+                "Importing will REPLACE the current inventory and history.\n" +
+                "Export your current data first if you need to retain it.\n\n" +
+
+                "Do you want to continue?"
+            );
+
+            if (!confirmed) {
+                notify("Import cancelled. Existing data is unchanged.");
+                return;
+            }
+
+            commit(importedParts, importedHistory);
+
+            resetPartForm();
+            resetInventoryFilters();
+            resetHistoryFilters();
+
+            if ($("movementDialog").open) {
+                $("movementDialog").close();
+            }
+
+            notify(
+                "Backup imported successfully. " +
+                importedParts.length + " part record(s) restored.",
+                "success"
+            );
+
+        } catch (error) {
+            notify("Import failed: " + error.message, "error");
+        }
+    }
+
+    function resetInventoryFilters() {
+        $("searchInput").value = "";
+        $("categoryFilter").value = "";
+        $("locationFilter").value = "";
+        $("stockFilter").value = "";
+
+        renderInventory();
+    }
+
+    function resetHistoryFilters() {
+        $("historySearch").value = "";
+        $("historyType").value = "";
+        $("historyFrom").value = "";
+        $("historyTo").value = "";
+
+        renderHistory();
+    }
+
+    function logoFallback() {
+        $("companyLogo").hidden = true;
+        $("logoFallback").hidden = false;
+    }
+
+    $("companyLogo").addEventListener("error", logoFallback);
+
+    if (
+        $("companyLogo").complete &&
+        $("companyLogo").naturalWidth === 0
+    ) {
+        logoFallback();
+    }
+
+    $("currentDate").textContent = new Date().toLocaleDateString(
+        "en-GB",
+        {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        }
+    );
+
+    $("partForm").addEventListener("submit", savePart);
+
+    $("clearFormButton").addEventListener("click", resetPartForm);
+
+    $("cancelEditButton").addEventListener("click", resetPartForm);
+
+    $("quickAddButton").addEventListener("click", () => {
+        resetPartForm();
+        focusPartForm();
+    });
+
+    $("printButton").addEventListener("click", () => {
+        window.print();
+    });
+
+    $("searchInput").addEventListener("input", renderInventory);
+
+    ["categoryFilter", "locationFilter", "stockFilter"].forEach(id => {
+        $(id).addEventListener("change", renderInventory);
+    });
+
+    $("resetFiltersButton").addEventListener(
+        "click",
+        resetInventoryFilters
+    );
+
+    $("historySearch").addEventListener("input", renderHistory);
+
+    ["historyType", "historyFrom", "historyTo"].forEach(id => {
+        $(id).addEventListener("change", renderHistory);
+    });
+
+    $("resetHistoryButton").addEventListener(
+        "click",
+        resetHistoryFilters
+    );
+
+    $("movementForm").addEventListener("submit", saveMovement);
+
+    $("cancelMovementButton").addEventListener("click", () => {
+        $("movementDialog").close();
+    });
+
+    $("exportButton").addEventListener("click", exportBackup);
+
+    $("importButton").addEventListener("click", () => {
+        $("importFile").click();
+    });
+
+    $("importFile").addEventListener("change", importBackup);
+
+    window.addEventListener("storage", event => {
+
+        if (
+            event.key === PARTS_KEY ||
+            event.key === HISTORY_KEY ||
+            event.key === JOURNAL_KEY ||
+            event.key === null
+        ) {
+            $("storageStatus").textContent = "External changes detected";
+
+            notify(
+                "Inventory storage changed in another tab. " +
+                "Reload this page before editing.",
+                "error"
+            );
+        }
+
+    });
+
+    try {
+
+        loadData();
+        renderAll();
+
+    } catch (error) {
+
+        showFatal(
+            "Inventory could not be loaded: " + error.message +
+            " Existing inventory data has not been intentionally cleared. " +
+            "Preserve your browser storage and review the saved data " +
+            "before attempting recovery."
+        );
+
+    }
+
+    /*
+     * Recommended first-use checks:
+     *
+     * 1. Open this file in the same browser and origin used by the
+     *    previous inventory application to access existing localStorage.
+     *    File URL storage behavior can vary between browsers.
+     *
+     * 2. Export a JSON backup before making inventory changes.
+     *
+     * 3. Add a test part with inside quantity 10 and minimum stock 3.
+     *
+     * 4. Check out 7 units and verify inside = 3, outside = 7.
+     *
+     * 5. Return 2 units and verify inside = 5, outside = 5.
+     *
+     * 6. Verify that excessive check-out and return quantities are rejected.
+     *
+     * 7. Export and restore a test backup to verify data portability.
+     *
+     * This source has not been browser-runtime tested here.
+     * Local storage is not an authenticated or tamper-proof audit system.
+     */
+
+})();
+</script>
+
+</body>
+</html>
