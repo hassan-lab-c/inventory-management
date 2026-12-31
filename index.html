@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory Management</title>
+<style>
+*{box-sizing:border-box}body{font:16px Tahoma,Arial;background:#f2f6f9;color:#193044;margin:0}header{background:#153951;color:white;padding:24px}main{max-width:1050px;margin:auto;padding:20px}
+.stats{display:flex;gap:12px}.card,section{background:white;border-radius:12px;padding:18px;margin:12px 0}
+.card{flex:1}.card strong{display:block;font-size:28px;color:#167080}
+form{display:flex;gap:12px;flex-wrap:wrap;align-items:end}input{display:block;padding:8px;margin-top:5px}
+button{background:#126b7c;color:white;border:0;border-radius:6px;padding:9px;cursor:pointer}
+table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #ddd}</style></head>
+<body><div dir="ltr" style="display:flex;align-items:center;gap:20px;padding:14px 24px;background:white;color:#003b5c;border-bottom:4px solid #eaca00"><img src="kbr-logo.svg" alt="KBR" style="width:110px;height:auto"><div><strong style="font-size:20px">KBR Electrical CSU</strong><div>Electrical Commissioning Team</div></div></div><header><h1>Inventory Management</h1><p>Parts inside and outside the store</p></header><main>
+<section><h2>Add a Part</h2><form id="f"><label>Name<input id="n" required></label>
+<label>Inside store<input id="i" type="number" min="0" value="0" required></label>
+<label>Outside store<input id="o" type="number" min="0" value="0" required></label>
+<button>Add</button></form></section><section><h2>Parts</h2>
+<table><thead><tr><th>Part</th><th>Inside store</th><th>Outside store</th><th>Actions</th></tr></thead>
+<tbody id="t"></tbody></table><p>Quantities can be edited directly. Data is saved in this browser.</p></section>
+</main><script>
+const $=id=>document.getElementById(id),f=$('f'),n=$('n'),i=$('i'),o=$('o'),t=$('t');
+let items=JSON.parse(localStorage.getItem('inventoryParts')||'[]');
+function save(){localStorage.setItem('inventoryParts',JSON.stringify(items));draw()}
+function draw(){t.replaceChildren();items.forEach((x,j)=>{let r=t.insertRow();r.insertCell().textContent=x.n;
+['i','o'].forEach(k=>{let q=document.createElement('input');q.type='number';q.min=0;q.value=x[k];
+q.onchange=()=>{if(q.value!==''&&q.validity.valid){x[k]=+q.value;save()}else draw()};r.insertCell().append(q)});let b=document.createElement('button');b.textContent='Delete';
+b.onclick=()=>{if(confirm('Delete this part?')){items.splice(j,1);save()}};r.insertCell().append(b)})}f.onsubmit=e=>{e.preventDefault();if(!n.value.trim())return;items.push({n:n.value.trim(),i:+i.value,o:+o.value});save();f.reset()};draw();</script></body></html>
